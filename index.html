@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estúdio de Letterings</title>
+<meta name="claude:search" content="Gerador de letterings para vídeos e posts: cola o texto e sai a tarja pronta, ou edita linha por linha a fonte, a cor da caixa e os emojis, e baixa PNG com fundo transparente. Visual em blocos coloridos fortes, estilo faixa de manchete. Também chamado de criador de títulos, gerador de tarjas ou estúdio de lettering.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Letterings">
+<meta name="theme-color" content="#1E377A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ferramenta rápida, para quem está na correria
+   IDEA: mesa de montagem de tarjas: cola o texto, sai a peça
+   PICTURE: as próprias tarjas geradas, grandes, sobre fundo escuro
+   COLOUR and TYPE: marinho + amarelo + azul do Marcelo; Archivo e Anton
+   LAYOUT: duas abas, Rápido e Editar; o resto fica escondido em Configurar */
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f8,#0d1424);--card:light-dark(#fff,#16203a);--ink:light-dark(#141a2e,#eef1f8);--mut:light-dark(#5c6480,#9aa4c2);--line:light-dark(#dde1ec,#26324f);--navy:#1E377A;--yel:#F7BB0F;--blue:#0C9EDB;--acc:light-dark(#1E377A,#F7BB0F)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--navy);color:#fff;padding:12px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{margin:0;font:400 28px/1.05 Anton,sans-serif;letter-spacing:.5px}
+header h1 span{background:var(--yel);color:var(--navy);padding:0 8px;margin-left:6px}
+.tabs{display:inline-flex;background:#ffffff1a;border-radius:12px;padding:4px}
+.tabs button{min-height:40px;padding:6px 18px;border:0;border-radius:9px;background:transparent;color:#fff;font-weight:700}
+.tabs button.on{background:var(--yel);color:#1a1a1a}
+.gear:disabled{opacity:.35;cursor:default}
+.gear{min-height:44px;min-width:44px;font-size:16px;padding:8px 14px;border-radius:10px;border:1px solid #ffffff40;background:transparent;color:#fff;font-weight:600}
+#fontbar{padding:16px max(4vw,16px);font-size:16px;background:var(--yel);color:#1a1a1a;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+#fontbar button{min-height:48px;padding:8px 20px;border:0;border-radius:12px;background:var(--navy);color:#fff;font-weight:800;font-size:16px}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.pri{background:var(--yel);border-color:var(--yel);color:#1a1a1a}
+.mini{min-height:36px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.note{font-size:13px;color:var(--mut);margin:0}
+.wrap{max-width:1240px;margin:auto;padding:20px max(4vw,16px)}
+</style>
+<header>
+  <h1>Letterings<span>MARCELO</span></h1>
+  <div class="tabs" role="tablist"><button class="on" data-tab="rapido">Rápido</button><button data-tab="editar">Editar</button></div>
+  <div style="display:flex;gap:8px"><button class="gear" id="bUndo" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" disabled>↶</button><button class="gear" id="bRedo" aria-label="Refazer" title="Refazer (Ctrl+Shift+Z)" disabled>↷</button><button class="gear" id="bCfg">Configurar</button></div>
+</header>
+<div id="fontbar" hidden><span><b>Primeira vez aqui?</b> Toque no botão e escolha o arquivo .zip da fonte Obviously. É só uma vez: depois ela fica salva neste aparelho.</span><button id="fbLoad">Escolher a fonte</button></div>
+<input type="file" id="fFont" accept=".zip,.otf,.ttf,.woff,.woff2" multiple hidden>
+<input type="file" id="fEmo" accept="image/png,image/webp" multiple hidden>
+
+<style>
+.quick{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.quick textarea{width:100%;min-height:150px;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:17px;line-height:1.5;resize:vertical}
+.qbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.chips{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.chips button{min-height:42px;padding:6px 14px;border:0;background:transparent;font-size:15px}
+.chips button.on{background:var(--navy);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.card .im{background:#3a3f4f;display:grid;place-items:center;padding:12px;aspect-ratio:4/3}
+.card img{max-width:100%;max-height:100%}
+.card .ac{display:flex;gap:8px;padding:10px;justify-content:space-between;align-items:center}
+.card .ac b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{text-align:center;color:var(--mut);padding:40px 10px}
+</style>
+<section class="wrap" id="tRapido">
+  <div class="quick">
+    <label for="qt" style="font:800 20px/1.2 Archivo">Cole os textos, um lettering por linha</label>
+    <textarea id="qt" placeholder="Exemplo:&#10;750 famílias beneficiadas em Pedra Branca do Amapari&#10;*Assistência Social* fortalecida, compromisso com nossa gente"></textarea>
+    <p class="note">Quer escolher a palavra de destaque? Coloque entre asteriscos: <b>*Assistência Social*</b> fortalecida. Sem asterisco, o estúdio escolhe sozinho.</p>
+    <div class="qbar">
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div class="chips" id="qMode"><button data-v="degraus" class="on">Degraus</button><button data-v="caixa">Caixa única</button></div>
+        <div class="chips" id="qEmo"><button data-v="1" class="on">Com emoji</button><button data-v="0">Sem emoji</button></div>
+      </div>
+      <button class="btn pri" id="qGo">Gerar letterings</button>
+    </div>
+  </div>
+  <div class="qbar" style="margin-top:22px"><span class="note" id="qCount"></span><span style="display:flex;gap:8px"><button class="btn" id="bClear">Limpar tudo</button><button class="btn" id="bAll">Baixar todos (PNG)</button></span></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<style>
+.ed{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
+.strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.strip button{flex:none;width:96px;height:72px;border-radius:10px;border:2px solid transparent;background:#3a3f4f;padding:4px}
+.strip button.on{border-color:var(--acc)}
+.strip img{max-width:100%;max-height:100%}
+.strip .add{background:var(--card);border:1px dashed var(--line);font-size:26px;color:var(--mut)}
+.stage{position:sticky;top:12px;border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
+.prev{display:grid;place-items:center;min-height:300px;padding:16px;background:#3a3f4f}
+.prev.chk{background:repeating-conic-gradient(#d9dbe2 0 25%,#fff 0 50%) 0 0/24px 24px}
+.prev canvas{max-width:100%;max-height:68vh;touch-action:none;cursor:grab}
+.emo.on{border-color:var(--acc);border-width:2px}
+.sbar{display:flex;flex-wrap:wrap;gap:8px;padding:10px;align-items:center;justify-content:space-between}
+.pan{display:flex;flex-direction:column;gap:10px}
+.row{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.r1{display:flex;gap:6px;align-items:center}
+.r1 input{flex:1;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px;text-transform:uppercase}
+.r2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+select{min-height:40px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:15px}
+.combo{display:flex;gap:4px;flex-wrap:wrap}
+.combo button{width:36px;height:36px;border-radius:8px;border:2px solid var(--line);font:400 17px/1 Anton,sans-serif;padding:0}
+.combo button.on{outline:3px solid var(--ink);outline-offset:1px}
+.x{min-width:36px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.emo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.eh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pv{width:44px;height:44px;display:grid;place-items:center;font-size:30px;background:var(--bg);border-radius:10px;border:1px solid var(--line);padding:0}
+.pv img{max-width:36px;max-height:36px}
+.rng{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;align-items:center;font-size:13px;color:var(--mut)}
+details summary{cursor:pointer;font-size:13px;color:var(--mut)}
+.picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;max-height:240px;overflow:auto;padding:4px;background:var(--bg);border-radius:10px}
+.picker button{height:44px;border:0;border-radius:8px;background:transparent;font-size:28px;padding:0;display:grid;place-items:center}
+.picker button:hover{background:var(--line)}
+.picker img{max-width:36px;max-height:36px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
+#toast.on{opacity:1}
+dialog{border:0;border-radius:16px;padding:20px;width:min(560px,92vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0 0 6px;font:800 18px Archivo}
+dialog h3{margin:14px 0 6px;font:700 15px Archivo}
+@media(max-width:900px){.ed{grid-template-columns:minmax(0,1fr)}.stage{position:sticky;top:0;z-index:5;border-radius:0 0 16px 16px;box-shadow:0 8px 20px #0005;margin:0 calc(-1*max(4vw,16px))}.prev{min-height:0;padding:10px}.prev canvas{max-height:28vh}.sbar{padding:6px 10px;flex-wrap:nowrap}.sbar .btn,.sbar .mini{min-height:38px;padding:4px 12px;font-size:14px}.sbar .chips button{min-height:36px;padding:4px 10px;font-size:14px}#tEditar{padding-top:0}.strip{padding-top:12px}}
+</style>
+<section class="wrap" id="tEditar" hidden>
+  <div class="strip" id="strip"></div>
+  <div class="ed">
+    <div class="stage">
+      <div class="prev" id="prev"><canvas id="cv" aria-label="Prévia do lettering"></canvas></div>
+      <div class="sbar">
+        <div class="chips" id="eMode"><button data-v="degraus">Degraus</button><button data-v="caixa">Caixa única</button></div>
+        <div style="display:flex;gap:8px"><button class="mini" id="bBg">Xadrez</button><button class="btn pri" id="bOne">Baixar PNG</button></div>
+      </div>
+    </div>
+    <div class="pan" id="pan"></div>
+  </div>
+</section>
+<div id="toast" role="status"></div>
+<dialog id="dlg"><div id="dlgc"></div><p style="text-align:right;margin:14px 0 0"><button class="btn" id="dlgx">Fechar</button></p></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const noAcc=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"");
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),3200)}
+
+/* ---------- cores e fontes ---------- */
+const Y="#F7BB0F",N="#1E377A",B="#0C9EDB",M="#EE0C84",O="#FF5C3D",W="#FFFFFF",NT="#232856",G="#F7F7F7";
+const COMBOS=[[Y,NT],[N,W],[B,W],[M,W],[O,W],[NT,Y],[W,N],[G,B]];
+const C="ObviouslyComp-Bold",X="Obviously-Black";
+const FONTS=[[C,"Comp Bold"],["ObviouslyComp-Black","Comp Black"],["ObviouslyComp-Super","Comp Super"],[X,"Black (largo)"],["Obviously-Super","Super (largo)"],["ObviouslyExtd-Black","Extended Black"],["ObviouslyNarrow-Black","Narrow Black"],["ObviouslyCond-Black","Cond Black"]];
+const narrow=f=>/Comp|Narrow|Cond/.test(f);
+const loaded=new Set();
+const fam=n=>loaded.has(n)?`"${n}"`:(narrow(n)?"Anton":'"Archivo Black"');
+
+/* ---------- emojis ---------- */
+const NATIVE="😍 🥰 ❤️ 💙 💛 💪 👏 🙌 🙏 🤝 🫶 👨‍👩‍👧‍👦 👨‍🌾 👩‍🌾 🐟 🎣 🌽 🌾 🌱 🌳 🐄 🏠 🏥 🏫 🚌 🚧 🏗️ 📈 💼 💰 🎉 🎊 🔥 ✅ ⭐ 🌟 ⚽ 🏆 🎶 🎤 📢 💧 ☀️ 🚜 🛣️ 🚑 👶 👵 🧒 ♿ 🎓 📚 🍲 🤩 😊 🥳 🇧🇷".split(" ");
+const KEYS=[[/\bfamil/,"😍"],[/\bfortalec|\bforca\b|\bforte/,"💪"],[/\bagricult|\bprodutor|\brural|\blavour|\bplantio/,"👨‍🌾"],[/\bpesca|\bpeixe/,"🐟"],[/\bparceri|\bunidos?\b|\bjunto|\balianca/,"🤝"],[/\bvidas?\b|\bamor\b|\bcuidad|\bprotec/,"❤️"],[/\bsaude|\bhospita|\bmedic/,"🏥"],[/\bescola|\beduca|\balunos?\b|\bensino/,"🏫"],[/\bemprego|\btrabalh|\brenda\b/,"💼"],[/\bdesenvolv|\bcresc|\bavanc|\beconomia/,"📈"],[/\bobras?\b|\bconstru|\breform/,"🏗️"],[/\bestrada|\basfalt|\bramal/,"🛣️"],[/\besporte|\bfutebol|\bginasio/,"⚽"],[/\bfesta|\bcelebr|\bcomemor/,"🎉"],[/\bagua\b|\bchuva/,"💧"],[/\bcrianca/,"🧒"],[/\bidos[oa]/,"👵"],[/\bigreja|\bdeus\b|\blouvor/,"🙏"],[/\bvitoria|\bconquist/,"🏆"]];
+const emoImgs={};
+const cp=ch=>[...ch].map(c=>c.codePointAt(0).toString(16)).filter(h=>h!=="fe0f").join("-");
+function pngFor(e){if(e.img&&emoImgs[e.img])return emoImgs[e.img].img;if(!e.ch)return null;const k=cp(e.ch);for(const v of Object.values(emoImgs)){const n=v.name.toLowerCase().replace(/-fe0f/g,"");if(n.endsWith("_"+k))return v.img}return null}
+
+/* ---------- armazenamento no navegador ---------- */
+let idb=null;
+function openDB(){return new Promise(r=>{try{const q=indexedDB.open("letterings-marcelo",1);q.onupgradeneeded=()=>{q.result.createObjectStore("fonts");q.result.createObjectStore("emojis")};q.onsuccess=()=>{idb=q.result;r()};q.onerror=()=>r()}catch(e){r()}})}
+function dbAll(st){return new Promise(r=>{if(!idb)return r([]);try{const out=[];const c=idb.transaction(st).objectStore(st).openCursor();c.onsuccess=()=>{const x=c.result;if(x){out.push([x.key,x.value]);x.continue()}else r(out)};c.onerror=()=>r(out)}catch(e){r([])}})}
+function dbPut(st,k,v){return new Promise(r=>{if(!idb)return r();try{const t=idb.transaction(st,"readwrite");t.objectStore(st).put(v,k);t.oncomplete=()=>r();t.onerror=()=>r()}catch(e){r()}})}
+function dbDel(st,k){return new Promise(r=>{if(!idb)return r();try{const t=idb.transaction(st,"readwrite");t.objectStore(st).delete(k);t.oncomplete=()=>r()}catch(e){r()}})}
+async function addFont(name,buf){try{const ff=new FontFace(name,buf);await ff.load();document.fonts.add(ff);loaded.add(name);return true}catch(e){return false}}
+async function tryLocal(){for(const [n] of FONTS){if(loaded.has(n))continue;try{const ff=new FontFace(n,`local("${n}")`);await ff.load();document.fonts.add(ff);loaded.add(n)}catch(e){}}}
+function loadImg(url){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=url})}
+async function addEmoji(id,name,blob){const url=URL.createObjectURL(blob);const img=await loadImg(url);if(img)emoImgs[id]={name,url,img};return !!img}
+
+/* ---------- modelo ---------- */
+const R=(t,f,bg,fg)=>({t,f,bg,fg});const E=(ch,at,scale,rot)=>({id:uid(),ch,img:"",at,row:0,scale,rot,dx:0,dy:0});
+const SAMPLE_TXT="750 famílias beneficiadas em Pedra Branca do Amapari\n*Assistência* Social fortalecida, compromisso com nossa gente\nApoio aos *agricultores e pescadores* afetados pela estiagem e pela vassoura-de-bruxa da mandioca\nParcerias que garantem *proteção social* e transformam vidas\nGoverno Federal, Governo do Estado e Prefeitura unidos por quem mais precisa";
+let L=store.get("lt-marcelo-v2",[]),qmode="degraus",qemo=true,cur=null,chk=false;
+
+/* ---------- gerador a partir do texto ---------- */
+const CONN=new Set(["de","da","do","das","dos","e","em","a","o","as","os","com","por","para","pela","pelo","que","na","no","ao","aos","à","um","uma"]);
+function breakLines(words,max){const n=Math.max(1,Math.ceil(words.join(" ").length/max)),W2=words.length;if(n===1||W2<2)return[words.join(" ")];
+ const tgt=words.join(" ").length/n,len=(i,j)=>words.slice(i,j).join(" ").length,cap=w=>/^[A-ZÀ-Ý0-9]/.test(w),con=w=>CONN.has(noAcc(w).toLowerCase().replace(/[,.]/g,""));
+ const pen=(i,j,last)=>{const l=len(i,j);let c=(l-tgt)**2;if(l>max*1.3)c+=5000;const lw=words[j-1];if(!last&&con(lw))c+=150;if(words.slice(i,j).every(con))c+=3000;if(!last&&/,$/.test(lw))c-=120;if(!last&&cap(lw)&&words[j]&&cap(words[j])&&!/,$/.test(lw))c+=300;return c};
+ const best=Array.from({length:n+1},()=>Array(W2+1).fill(Infinity)),from=Array.from({length:n+1},()=>Array(W2+1).fill(0));best[0][0]=0;
+ for(let k=1;k<=n;k++)for(let j=1;j<=W2;j++)for(let i=k-1;i<j;i++){if(best[k-1][i]===Infinity)continue;const c=best[k-1][i]+pen(i,j,k===n&&j===W2);if(c<best[k][j]){best[k][j]=c;from[k][j]=i}}
+ const out=[];let j=W2;for(let k=n;k>0;k--){const i=from[k][j];out.unshift(words.slice(i,j).join(" "));j=i}return out.filter(Boolean)}
+function pickHL(words){if(/^\d/.test(words[0]))return[0,Math.min(2,words.length)];const cap=w=>/^[A-ZÀ-Ý]/.test(w);
+ if(words.length>2&&cap(words[0])&&cap(words[1])&&words[1].length>3)return[0,2];if(words[0].length>=7)return[0,1];
+ let e=Math.min(2,words.length);while(e>1&&CONN.has(noAcc(words[e-1]).toLowerCase()))e--;return[0,e]}
+function generate(line,i){
+ const raw=line.trim();if(!raw)return null;const sch=[[[Y,NT],[N,W]],[[B,W],[N,W]],[[N,W],[M,W]],[[B,W],[N,W]],[[Y,NT],[O,W]]][i%5];
+ const clean=raw.replace(/\*/g,"").replace(/\s+/g," ");const words=clean.split(" ");
+ const Lt={id:uid(),name:clean.split(" ").slice(0,4).join(" "),mode:qmode,rows:[],emojis:[]};
+ if(qmode==="caixa"){const [bg,fg]=COMBOS[[0,2,3,1,4][i%5]];Lt.rows=breakLines(words,26).map(t=>R(t.toUpperCase(),C,bg,fg))}
+ else{let a,b;const m=raw.match(/\*([^*]+)\*/);
+  if(m){const before=raw.slice(0,m.index).replace(/\*/g,"").trim(),hl=m[1].trim(),after=raw.slice(m.index+m[0].length).replace(/\*/g,"").trim();a=[before?before.split(/\s+/):[],hl.split(/\s+/),after?after.split(/\s+/):[]]}
+  else{const [s,e]=pickHL(words);a=[[],words.slice(s,e),words.slice(e)]}
+  const [hb,hf]=sch[0],[bb,bf]=sch[1];
+  const restMax=30;
+  if(a[0].length)breakLines(a[0],restMax).forEach(t=>Lt.rows.push(R(t.toUpperCase(),C,bb,bf)));
+  breakLines(a[1],16).forEach(t=>Lt.rows.push(R(t.toUpperCase(),X,hb,hf)));
+  if(a[2].length)breakLines(a[2],restMax).forEach(t=>Lt.rows.push(R(t.toUpperCase(),C,bb,bf)));}
+ if(qemo){const n=noAcc(clean.toLowerCase())+" ";const got=[];for(const [re,ch] of KEYS){if(re.test(n)&&!got.includes(ch))got.push(ch);if(got.length===2)break}
+  got.forEach((ch,k)=>Lt.emojis.push(E(ch,qmode==="caixa"?(k?"tl":"br"):"auto",qmode==="caixa"?1.6:1,k?6:-6)));}
+ return Lt}
+
+/* ---------- motor de render ---------- */
+function emojiCanvas(e,sz){const c=document.createElement("canvas");c.width=c.height=Math.max(8,Math.round(sz));const x=c.getContext("2d");const im=pngFor(e);
+ if(im){const k=Math.min(sz/im.width,sz/im.height);x.drawImage(im,(sz-im.width*k)/2,(sz-im.height*k)/2,im.width*k,im.height*k)}
+ else{x.font=`${sz*.86}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;x.textAlign="center";x.textBaseline="middle";x.fillText(e.ch||"⭐",sz/2,sz*.54)}return c}
+function render(Lt,s,frz){
+ const Wd=1080*s,TW=820*s,PW=30*s,MARG=110*s,GAP=6*s;const tmp=document.createElement("canvas").getContext("2d");
+ const rows=Lt.rows.filter(r=>r.t.trim());if(!rows.length)rows.push(R("ESCREVA AQUI",C,Y,NT));
+ const meas=(f,sz,t)=>{tmp.font=`${sz}px ${fam(f)}`;return tmp.measureText(t)};
+ const boxes=[],texts=[];let H;
+ if(Lt.mode==="caixa"){const {f,bg,fg}=rows[0],lines=rows.map(r=>r.t.toUpperCase());let sz=270*s;const mw=Math.max(...lines.map(l=>meas(f,sz,l).width));sz=Math.min(sz,sz*780*s/mw);
+  const cap=meas(f,sz,"H").actualBoundingBoxAscent,lead=sz*.996,PAD=35*s,PADB=50*s,tw=Math.max(...lines.map(l=>meas(f,sz,l).width)),bw=tw+2*PAD,bh=PAD+cap+lead*(lines.length-1)+PADB,x0=(Wd-bw)/2;
+  boxes.push({x1:x0,y1:MARG,x2:x0+bw,y2:MARG+bh,bg,lh:lead});lines.forEach((l,i)=>texts.push({x:x0+PAD,y:MARG+PAD+cap+i*lead,t:l,f,sz,fg}));H=bh+2*MARG}
+ else{const size={};for(const r of rows){const w=meas(r.f,1000,r.t.toUpperCase()).width;size[r.f]=Math.max(size[r.f]||0,w)}
+  for(const k in size){size[k]=1000*TW/Math.max(size[k],1);if(narrow(k))size[k]=Math.min(size[k],260*s)}
+  let y=MARG;const m=rows.map(r=>{const t=r.t.toUpperCase(),sz=size[r.f],cap=meas(r.f,sz,"H").actualBoundingBoxAscent;return{t,sz,cap,ph:(narrow(r.f)?.24:.34)*cap,tw:meas(r.f,sz,t).width,r}});
+  const x0=(Wd-(Math.max(...m.map(q=>q.tw))+2*PW))/2;
+  for(const q of m){const h=q.cap+2*q.ph;boxes.push({x1:x0,y1:y,x2:x0+q.tw+2*PW,y2:y+h,bg:q.r.bg,lh:h});texts.push({x:x0+PW,y:y+q.ph+q.cap,t:q.t,f:q.r.f,sz:q.sz,fg:q.r.fg});y+=h}H=y+MARG}
+ const all={x1:Math.min(...boxes.map(b=>b.x1)),y1:boxes[0].y1,x2:Math.max(...boxes.map(b=>b.x2)),y2:boxes[boxes.length-1].y2};
+ const used=new Set(),ems=[];
+ for(const e of Lt.emojis||[]){let at=e.at,row=+e.row||0,sz,cx,cy;
+  if(at==="auto"){let best=-1,gap=-1;boxes.forEach((b,i)=>{if(used.has(i)||(i===boxes.length-1&&boxes.length>1))return;const g=all.x2-b.x2;if(g>gap){gap=g;best=i}});
+   if(best>=0&&gap>(boxes[best].y2-boxes[best].y1)*.45){at="vao";row=best}else at=used.has("br")?"tr":"br"}
+  if(at==="vao"){const b=boxes[Math.min(row,boxes.length-1)];used.add(Math.min(row,boxes.length-1));const h=b.y2-b.y1;sz=h*e.scale;cx=b.x2+GAP+sz/2;cy=(b.y1+b.y2)/2}
+  else{used.add(at);const ref=Lt.mode==="caixa"?boxes[0].lh:boxes[boxes.length-1].lh;sz=ref*e.scale;cx=at.includes("l")?all.x1+sz*.05:all.x2-sz*.05;cy=at.includes("t")?all.y1+sz*.05:all.y2-sz*.05}
+  ems.push({e,sz,cx:cx+e.dx*s*4,cy:cy+e.dy*s*4})}
+ let minX=all.x1,maxX=all.x2,minY=0,maxY=H;for(const q of ems){const r=q.sz*.75;minX=Math.min(minX,q.cx-r);maxX=Math.max(maxX,q.cx+r);minY=Math.min(minY,q.cy-r-20*s);maxY=Math.max(maxY,q.cy+r+20*s)}
+ let offX=Wd/2-(minX+maxX)/2,offY=-minY,hh=Math.ceil(maxY-minY);if(frz){offX=frz.offX;offY=frz.offY;hh=frz.h}
+ const cv=document.createElement("canvas");cv.width=Wd;cv.height=hh;const c=cv.getContext("2d");c.translate(offX,offY);cv._off={offX,offY,h:hh};cv._ems=ems.map(q=>({i:(Lt.emojis||[]).indexOf(q.e),x:q.cx+offX,y:q.cy+offY,r:q.sz*.55}));
+ for(const b of boxes){c.fillStyle=b.bg;c.fillRect(b.x1,b.y1,b.x2-b.x1,b.y2-b.y1)}
+ for(const t of texts){c.font=`${t.sz}px ${fam(t.f)}`;c.fillStyle=t.fg;c.fillText(t.t,t.x,t.y)}
+ for(const q of ems){const ec=emojiCanvas(q.e,q.sz);c.save();c.translate(q.cx,q.cy);c.rotate((q.e.rot||0)*Math.PI/180);c.drawImage(ec,-q.sz/2,-q.sz/2);c.restore()}
+ return cv}
+
+/* ---------- aba Rápido ---------- */
+const save=()=>store.set("lt-marcelo-v2",L);
+let hist=[],hpos=0,htm;const snap=()=>JSON.stringify(L);
+function hbtn(){$("#bUndo").disabled=hpos<=0;$("#bRedo").disabled=hpos>=hist.length-1}
+function commit(){clearTimeout(htm);save();const j=snap();if(j!==hist[hpos]){hist=hist.slice(0,hpos+1);hist.push(j);if(hist.length>80)hist.shift();hpos=hist.length-1}hbtn()}
+function later(){clearTimeout(htm);htm=setTimeout(commit,500)}
+function jump(d){commit();const n=hpos+d;if(n<0||n>=hist.length)return;hpos=n;L=JSON.parse(hist[hpos]);save();hbtn();if(!L.find(x=>x.id===cur))cur=L[0]?.id;if(!$("#tEditar").hidden){const s0=sel;strip();panel();sel=s0;draw()}else grid()}
+const thumb=x=>render(x,.3).toDataURL();
+function grid(){$("#qCount").textContent=L.length?`${L.length} letterings`:"";$("#bAll").hidden=!L.length;$("#bClear").hidden=!L.length;
+ $("#grid").innerHTML=L.length?L.map(x=>`<div class="card"><div class="im"><img alt="${esc(x.name)}" src="${thumb(x)}"></div><div class="ac"><b>${esc(x.name)}</b><span style="display:flex;gap:6px;flex:none"><button class="mini" data-ed="${x.id}">Editar</button><button class="mini" data-dl="${x.id}">Baixar</button></span></div></div>`).join(""):`<div class="empty">Cole os textos e clique em <b>Gerar letterings</b>.</div>`}
+$("#qGo").onclick=()=>{const lines=$("#qt").value.split("\n").map(s=>s.trim()).filter(Boolean);if(!lines.length)return toast("Escreva pelo menos um texto.");store.set("lt-q",$("#qt").value);const nw=lines.map(generate).filter(Boolean);L=[...nw,...L];commit();grid();toast(`${nw.length} letterings novos no topo da lista.`)};
+$("#bClear").onclick=()=>{const b=$("#bClear");if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Toque de novo pra limpar";setTimeout(()=>{delete b.dataset.sure;b.textContent="Limpar tudo"},3000);return}delete b.dataset.sure;b.textContent="Limpar tudo";L=[];commit();grid();toast("Lista limpa. Dá pra desfazer no ↶.")};
+for(const [id,fn] of [["#qMode",v=>qmode=v],["#qEmo",v=>qemo=v==="1"]])$(id).onclick=ev=>{const b=ev.target.closest("button");if(!b)return;fn(b.dataset.v);[...$(id).children].forEach(q=>q.classList.toggle("on",q===b))};
+$("#grid").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;if(b.dataset.ed){cur=b.dataset.ed;tab("editar")}if(b.dataset.dl){const x=L.find(q=>q.id===b.dataset.dl);if(x)downloadOne(x)}};
+
+/* ---------- aba Editar ---------- */
+const get=()=>L.find(x=>x.id===cur)||L[0];
+function strip(){$("#strip").innerHTML=L.map(x=>`<button class="${x.id===cur?"on":""}" data-id="${x.id}" aria-label="${esc(x.name)}"><img alt="" src="${thumb(x)}"></button>`).join("")+`<button class="add" id="addLt" aria-label="Novo lettering">+</button>`}
+let sel=-1,frozen=null;
+function draw(){const x=get();if(!x)return;const out=render(x,2,frozen),cv=$("#cv");cv.width=out.width;cv.height=out.height;const g=cv.getContext("2d");g.drawImage(out,0,0);cv._off=out._off;cv._ems=out._ems;
+ const h=(out._ems||[]).find(q=>q.i===sel);if(h){g.save();g.setLineDash([18,12]);g.lineWidth=6;g.strokeStyle="#fff";g.beginPath();g.arc(h.x,h.y,h.r*1.15,0,7);g.stroke();g.strokeStyle="#1E377A";g.lineDashOffset=15;g.stroke();g.restore()}
+ [...$("#eMode").children].forEach(b=>b.classList.toggle("on",b.dataset.v===x.mode))}
+let tm;function changed(){save();later();draw();clearTimeout(tm);tm=setTimeout(strip,500)}
+const comboBtns=r=>`<div class="combo">${COMBOS.map(([bg,fg])=>`<button data-bg="${bg}" data-fg="${fg}" style="background:${bg};color:${fg}" class="${r.bg===bg&&r.fg===fg?"on":""}" aria-label="Caixa ${bg}, texto ${fg}">A</button>`).join("")}</div>`;
+const emoPv=e=>{const im=pngFor(e);return im?`<img alt="" src="${im.src}">`:esc(e.ch||"⭐")};
+const POS=[["auto","Automático"],["vao","No vão da linha"],["br","Canto ↘"],["bl","Canto ↙"],["tr","Canto ↗"],["tl","Canto ↖"]];
+function panel(){const x=get();if(!x){$("#pan").innerHTML=`<div class="empty">Gere letterings na aba Rápido ou toque em +.</div>`;return}const isC=x.mode==="caixa";
+ $("#pan").innerHTML=x.rows.map((r,i)=>`<div class="row" data-r="${i}">
+  <div class="r1"><input type="text" value="${esc(r.t)}" data-k="t" aria-label="Linha ${i+1}"><button class="x" data-a="up" aria-label="Subir">↑</button><button class="x" data-a="rm" aria-label="Apagar linha">✕</button></div>
+  ${!isC||i===0?`<div class="r2"><select data-k="f" aria-label="Fonte">${FONTS.map(([v,t])=>`<option value="${v}"${v===r.f?" selected":""}>${t}</option>`).join("")}</select>${comboBtns(r)}</div>`:""}
+ </div>`).join("")+`<button class="btn" id="addRow">+ Linha</button>`+
+ (x.emojis||[]).map((e,i)=>`<div class="emo${i===sel?" on":""}" data-e="${i}"><div class="eh"><button class="pv" data-a="pick" aria-label="Trocar emoji">${emoPv(e)}</button>
+  <span class="note" style="flex:1">Arraste na prévia. Pince pra aumentar, gire com os dois dedos.</span>
+  <button class="x" data-a="ers" aria-label="Voltar posição">↺</button><button class="x" data-a="erm" aria-label="Tirar emoji">✕</button></div></div>`).join("")+
+ `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="addEmo">+ Emoji</button><button class="mini" id="dup">Duplicar</button><button class="mini" id="del">Apagar lettering</button></div>`}
+function openEditor(){sel=-1;if(!get()&&L.length)cur=L[0].id;if(get())cur=get().id;strip();panel();draw()}
+const pan=$("#pan");
+pan.addEventListener("input",ev=>{const x=get(),t=ev.target,k=t.dataset.k,r=t.closest("[data-r]"),e=t.closest("[data-e]");
+ if(r&&k){if(k==="f"&&x.mode==="caixa")x.rows.forEach(q=>q.f=t.value);else x.rows[+r.dataset.r][k]=t.value;changed()}
+ if(e&&k){const em=x.emojis[+e.dataset.e];em[k]=k==="at"?t.value:+t.value;changed();if(k==="at")panel()}});
+pan.addEventListener("click",ev=>{const x=get(),t=ev.target.closest("button");if(!t)return;const a=t.dataset.a,r=t.closest("[data-r]"),e=t.closest("[data-e]");
+ if(t.dataset.bg){const tg=x.mode==="caixa"?x.rows:[x.rows[+r.dataset.r]];tg.forEach(q=>{q.bg=t.dataset.bg;q.fg=t.dataset.fg});changed();panel();return}
+ if(r&&a==="rm"&&x.rows.length>1){x.rows.splice(+r.dataset.r,1);changed();panel()}
+ if(r&&a==="up"){const i=+r.dataset.r;if(i>0){[x.rows[i-1],x.rows[i]]=[x.rows[i],x.rows[i-1]];changed();panel()}}
+ if(e&&a==="erm"){x.emojis.splice(+e.dataset.e,1);changed();panel()}
+ if(e&&a==="pick")picker(+e.dataset.e);
+ if(e&&a==="ers"){Object.assign(x.emojis[+e.dataset.e],{at:"auto",dx:0,dy:0,rot:0,scale:1});changed()}
+ if(t.id==="addRow"){const l=x.rows[x.rows.length-1];x.rows.push(R("NOVA LINHA",l.f,l.bg,l.fg));changed();panel()}
+ if(t.id==="addEmo"){x.emojis=x.emojis||[];x.emojis.push(E("😍","auto",1,0));changed();panel();picker(x.emojis.length-1)}
+ if(t.id==="dup"){const n=JSON.parse(JSON.stringify(x));n.id=uid();L.splice(L.indexOf(x)+1,0,n);cur=n.id;commit();openEditor()}
+ if(t.id==="del"){if(t.dataset.sure){L=L.filter(q=>q!==x);cur=L[0]?.id;commit();openEditor()}else{t.dataset.sure=1;t.textContent="Toque de novo pra apagar"}}});
+$("#eMode").onclick=ev=>{const b=ev.target.closest("button"),x=get();if(!b||!x)return;x.mode=b.dataset.v;if(x.mode==="caixa")x.rows.forEach(q=>{q.f=narrow(x.rows[0].f)?x.rows[0].f:C;q.bg=x.rows[0].bg;q.fg=x.rows[0].fg});changed();panel()};
+$("#strip").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;if(b.id==="addLt"){const n={id:uid(),name:"Novo lettering",mode:"degraus",rows:[R("DESTAQUE",X,Y,NT),R("RESTO DA FRASE AQUI",C,N,W)],emojis:[]};L.push(n);cur=n.id;commit()}else cur=b.dataset.id;openEditor()};
+$("#bBg").onclick=()=>{chk=!chk;$("#prev").classList.toggle("chk",chk);$("#bBg").textContent=chk?"Escuro":"Xadrez"};
+let pickFor=0;
+function picker(i){pickFor=i;const mine=Object.entries(emoImgs);
+ $("#dlgc").innerHTML=`<h2>Escolher emoji</h2><p class="note">Toque no 🌐 ou no 😀 do teclado e pesquise o emoji. Assim que escolher, ele já entra.</p>
+ <input type="text" id="paste" inputmode="text" autocomplete="off" enterkeyhint="done" aria-label="Digite ou pesquise o emoji" placeholder="Toque aqui e escolha no teclado" style="width:100%;margin-top:10px;min-height:56px;padding:10px 14px;border-radius:12px;border:2px solid var(--acc);background:var(--bg);font-size:28px;text-align:center">
+ ${mine.length?`<h3>Meus emojis (PNG)</h3><div class="picker">${mine.map(([id,v])=>`<button data-img="${id}" title="${esc(v.name)}"><img alt="${esc(v.name)}" src="${v.url}"></button>`).join("")}</div>`:""}`;
+ $("#dlg").showModal();const inp=$("#paste");try{inp.focus()}catch(e){}}
+function firstEmoji(t){try{for(const {segment:g} of new Intl.Segmenter("pt",{granularity:"grapheme"}).segment(t))if(/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(g))return g}catch(e){const m=t.match(/\p{Extended_Pictographic}/u);if(m)return m[0]}return ""}
+
+/* ---------- gestos: arrastar, pinçar e girar o emoji na prévia ---------- */
+{const cv=$("#cv"),P=new Map();let st=null;
+ const pt=ev=>{const r=cv.getBoundingClientRect(),k=cv.width/r.width;return{x:(ev.clientX-r.left)*k,y:(ev.clientY-r.top)*k}};
+ const two=()=>{const [a,b]=[...P.values()];return{d:Math.hypot(b.x-a.x,b.y-a.y),ang:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI,mx:(a.x+b.x)/2,my:(a.y+b.y)/2}};
+ function begin(){const x=get();if(!x||sel<0||!x.emojis[sel])return st=null;const e=x.emojis[sel];frozen=cv._off;const base={dx:e.dx,dy:e.dy,scale:e.scale,rot:e.rot||0};
+  if(P.size>=2){const t=two();st={mode:2,base,...t}}else{const p=[...P.values()][0];st={mode:1,base,x:p.x,y:p.y}}}
+ cv.addEventListener("pointerdown",ev=>{const p=pt(ev);P.set(ev.pointerId,p);try{cv.setPointerCapture(ev.pointerId)}catch(e){}
+  if(P.size===1){const h=(cv._ems||[]).filter(q=>Math.hypot(q.x-p.x,q.y-p.y)<q.r*1.25).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+   const was=sel;sel=h?h.i:-1;if(was!==sel){draw();panel()}}
+  begin();ev.preventDefault()});
+ cv.addEventListener("pointermove",ev=>{if(!P.has(ev.pointerId))return;P.set(ev.pointerId,pt(ev));if(!st)return;const e=get().emojis[sel];if(!e)return;const U=8;
+  if(st.mode===1&&P.size===1){const p=[...P.values()][0];e.dx=st.base.dx+(p.x-st.x)/U;e.dy=st.base.dy+(p.y-st.y)/U}
+  else if(P.size>=2){if(st.mode!==2)begin();const t=two();e.scale=Math.min(5,Math.max(.25,st.base.scale*t.d/Math.max(st.d,1)));e.rot=st.base.rot+(t.ang-st.ang);e.dx=st.base.dx+(t.mx-st.mx)/U;e.dy=st.base.dy+(t.my-st.my)/U}
+  draw();ev.preventDefault()});
+ const end=ev=>{P.delete(ev.pointerId);if(P.size)begin();else if(st){st=null;frozen=null;commit();draw();clearTimeout(tm);tm=setTimeout(strip,300)}};
+ cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+ cv.addEventListener("wheel",ev=>{const x=get();if(!x||sel<0||!x.emojis[sel])return;ev.preventDefault();const e=x.emojis[sel];
+  if(ev.shiftKey||ev.altKey)e.rot=(e.rot||0)+(ev.deltaY>0?3:-3);else e.scale=Math.min(5,Math.max(.25,e.scale*(ev.deltaY>0?.95:1.05)));changed()},{passive:false});
+ ["gesturestart","gesturechange"].forEach(n=>cv.addEventListener(n,ev=>ev.preventDefault()));}
+
+$("#bUndo").onclick=()=>jump(-1);$("#bRedo").onclick=()=>jump(1);
+document.addEventListener("keydown",ev=>{if(!(ev.ctrlKey||ev.metaKey)||ev.key.toLowerCase()!=="z"&&ev.key.toLowerCase()!=="y")return;if(/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;ev.preventDefault();jump(ev.key.toLowerCase()==="y"||ev.shiftKey?1:-1)});
+/* ---------- Configurar ---------- */
+function cfg(){const okF=loaded.has(C)&&loaded.has(X);const mine=Object.entries(emoImgs);
+ $("#dlgc").innerHTML=`<h2>Configurar</h2>
+ <h3>Fonte Obviously ${okF?"✓":""}</h3><p class="note">${okF?`Carregada neste navegador (${loaded.size} pesos).`:"Escolha o .zip da família Obviously ou os arquivos .otf. Só precisa fazer uma vez em cada aparelho."}</p>
+ <p><button class="btn ${okF?"":"pri"}" id="cF">${okF?"Carregar mais pesos":"Carregar a fonte"}</button></p>
+ <h3>Emojis da Apple em PNG</h3><p class="note">No iPhone e no Mac os emojis já saem no estilo da Apple. No Windows, suba os PNGs: se o nome do arquivo tiver o código do emoji (tipo fish_1f41f.png), ele troca sozinho.</p>
+ <p><button class="btn" id="cE">Subir PNGs</button></p>${mine.length?`<div class="picker">${mine.map(([id,v])=>`<button data-delimg="${id}" title="Apagar ${esc(v.name)}"><img alt="${esc(v.name)}" src="${v.url}"></button>`).join("")}</div><p class="note">Toque num emoji pra apagar.</p>`:""}`;$("#dlg").showModal()}
+$("#bCfg").onclick=cfg;$("#fbLoad").onclick=()=>$("#fFont").click();
+$("#dlg").addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;const x=get();
+ if(b.id==="cF")$("#fFont").click();if(b.id==="cE")$("#fEmo").click();
+ if((b.dataset.ch!==undefined||b.dataset.img)&&x){const em=x.emojis[pickFor];if(em){em.img=b.dataset.img||"";em.ch=b.dataset.ch||""}changed();panel();$("#dlg").close()}
+ if(b.dataset.delimg){delete emoImgs[b.dataset.delimg];await dbDel("emojis",b.dataset.delimg);cfg();refresh()}});
+$("#dlg").addEventListener("input",ev=>{if(ev.target.id!=="paste")return;const ch=firstEmoji(ev.target.value);if(!ch)return;const em=get()?.emojis[pickFor];if(em){em.ch=ch;em.img=""}changed();panel();$("#dlg").close()});
+$("#dlgx").onclick=()=>$("#dlg").close();
+$("#fFont").onchange=async ev=>{let n=0;for(const f of ev.target.files){
+  if(/\.zip$/i.test(f.name)&&window.JSZip){const z=await JSZip.loadAsync(f);for(const p of Object.keys(z.files)){if(/__MACOSX|\/\._/.test(p)||!/\.(otf|ttf|woff2?)$/i.test(p))continue;const nm=p.split("/").pop().replace(/\.[^.]+$/,"");const buf=await z.files[p].async("arraybuffer");if(await addFont(nm,buf.slice(0))){await dbPut("fonts",nm,buf);n++}}}
+  else{const nm=f.name.replace(/\.[^.]+$/,"");const buf=await f.arrayBuffer();if(await addFont(nm,buf.slice(0))){await dbPut("fonts",nm,buf);n++}}}
+ ev.target.value="";toast(n?`${n} fontes carregadas.`:"Nenhuma fonte reconhecida.");if($("#dlg").open)cfg();refresh()};
+$("#fEmo").onchange=async ev=>{let n=0;for(const f of ev.target.files){const id="e"+uid();if(await addEmoji(id,f.name.replace(/\.[^.]+$/,""),f)){await dbPut("emojis",id,{name:f.name,blob:f});n++}}ev.target.value="";toast(n?`${n} emojis adicionados.`:"Não consegui abrir essas imagens.");if($("#dlg").open)cfg();refresh()};
+
+/* ---------- download (funciona no Claude e num site comum) ---------- */
+let dl=null;
+const fname=x=>"LETTERING - "+noAcc(x.name).replace(/[^\w -]/g,"").trim()+".png";
+const toBlob=cv=>new Promise(r=>cv.toBlob(r,"image/png"));
+async function saveFile(name,blob){
+ if(dl){try{await dl.save({filename:name,data:blob});toast("Arquivo salvo.")}catch(e){const c=e&&e.code;toast(c==="declined"?"Download cancelado.":c==="host_unavailable"?"Esse app não salva arquivos. Abra no navegador.":"Não deu pra baixar agora.")}return}
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+async function downloadOne(x){await saveFile(fname(x),await toBlob(render(x,2)))}
+$("#bOne").onclick=()=>{const x=get();if(x)downloadOne(x)};
+$("#bAll").onclick=async()=>{const b=$("#bAll");b.disabled=true;let ok=0;
+ for(let i=0;i<L.length;i++){const x=L[i];b.textContent=`Baixando ${i+1} de ${L.length}…`;const blob=await toBlob(render(x,2));
+  if(dl){for(let t=0;t<3;t++){try{await dl.save({filename:fname(x),data:blob});ok++;break}catch(e){if(e&&e.code==="rate_limited"){await new Promise(r=>setTimeout(r,1500));continue}if(e&&e.code==="declined")break;t=3}}}
+  else{await saveFile(fname(x),blob);ok++;await new Promise(r=>setTimeout(r,700))}}
+ b.disabled=false;b.textContent="Baixar todos (PNG)";toast(`${ok} de ${L.length} PNGs baixados, com fundo transparente.`)};
+
+/* ---------- abas e início ---------- */
+function tab(t){document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));$("#tRapido").hidden=t!=="rapido";$("#tEditar").hidden=t!=="editar";if(t==="editar")openEditor();else grid()}
+document.querySelector(".tabs").onclick=ev=>{const b=ev.target.closest("[data-tab]");if(b)tab(b.dataset.tab)};
+function refresh(){$("#fontbar").hidden=loaded.has(C)&&loaded.has(X);if(!$("#tEditar").hidden)openEditor();else grid()}
+$("#qt").value=store.get("lt-q","");if(!Array.isArray(L))L=[];hist=[snap()];hpos=0;
+refresh();
+(async()=>{await openDB();for(const [k,v] of await dbAll("fonts"))await addFont(k,v.slice?v.slice(0):v);for(const [k,v] of await dbAll("emojis"))await addEmoji(k,v.name.replace(/\.[^.]+$/,""),v.blob);await tryLocal();try{await document.fonts.ready}catch(e){}refresh()})();
+(async()=>{try{if(window.claude&&claude.use)dl=await claude.use("downloads")}catch(e){dl=null}})();
+}
+</script>
+</body>
+</html>
