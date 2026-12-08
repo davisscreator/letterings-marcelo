@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Estúdio de Letterings</title>
 <meta name="claude:search" content="Gerador de letterings para vídeos e posts: cola o texto e sai a tarja pronta, ou edita linha por linha a fonte, a cor da caixa e os emojis, e baixa PNG com fundo transparente. Visual em blocos coloridos fortes, estilo faixa de manchete. Também chamado de criador de títulos, gerador de tarjas ou estúdio de lettering.">
 <link rel="manifest" href="manifest.json">
@@ -24,6 +24,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f3f4f8,#0d1424);--card:light-dark(#fff,#16203a);--ink:light-dark(#141a2e,#eef1f8);--mut:light-dark(#5c6480,#9aa4c2);--line:light-dark(#dde1ec,#26324f);--navy:#1E377A;--yel:#F7BB0F;--blue:#0C9EDB;--acc:light-dark(#1E377A,#F7BB0F)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html,body,button,input,select,textarea,canvas{touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -109,7 +110,7 @@ header h1 span{background:var(--yel);color:var(--navy);padding:0 8px;margin-left
 .r1{display:flex;gap:6px;align-items:center}
 .r1 input{flex:1;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px;text-transform:uppercase}
 .r2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-select{min-height:40px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:15px}
+select{min-height:40px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
 .combo{display:flex;gap:4px;flex-wrap:wrap}
 .combo button{width:36px;height:36px;border-radius:8px;border:2px solid var(--line);font:400 17px/1 Anton,sans-serif;padding:0}
 .combo button.on{outline:3px solid var(--ink);outline-offset:1px}
@@ -370,6 +371,8 @@ $("#bAll").onclick=async()=>{const b=$("#bAll");b.disabled=true;let ok=0;
   else{await saveFile(fname(x),blob);ok++;await new Promise(r=>setTimeout(r,700))}}
  b.disabled=false;b.textContent="Baixar todos (PNG)";toast(`${ok} de ${L.length} PNGs baixados, com fundo transparente.`)};
 
+/* ---------- sem zoom de toque duplo ou pinça na página ---------- */
+["gesturestart","gesturechange","gestureend"].forEach(n=>document.addEventListener(n,ev=>ev.preventDefault(),{passive:false}));
 /* ---------- abas e início ---------- */
 function tab(t){document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));$("#tRapido").hidden=t!=="rapido";$("#tEditar").hidden=t!=="editar";if(t==="editar")openEditor();else grid()}
 document.querySelector(".tabs").onclick=ev=>{const b=ev.target.closest("[data-tab]");if(b)tab(b.dataset.tab)};
